@@ -22,6 +22,9 @@ import com.pine.app.lib.input.candidate.CandidateBean;
 import com.pine.app.lib.input.candidate.CandidateView;
 import com.pine.app.lib.input.databinding.InputChineseInterpunctionBinding;
 import com.pine.app.lib.input.databinding.InputChineseKeyboardBinding;
+import com.pine.app.lib.input.databinding.InputNumDecimalKeyboardBinding;
+import com.pine.app.lib.input.databinding.InputNumIntegralKeyboardBinding;
+import com.pine.app.lib.input.databinding.InputPasswordKeyboardBinding;
 import com.pine.app.lib.input.databinding.InputQwertyInterpunctionBinding;
 import com.pine.app.lib.input.databinding.InputQwertyKeyboardBinding;
 import com.pine.app.lib.input.pinyin.PinyinEngine;
@@ -31,11 +34,17 @@ import com.pine.tool.util.LogUtils;
 public class FlexibleKeyboard extends LinearLayout {
     private final String TAG = this.getClass().getSimpleName();
 
-    private static final int MODE_ENGLISH = 0;
-    private static final int MODE_CHINESE = 1;
+    public static final int MODE_ENGLISH = 0;
+    public static final int MODE_CHINESE = 1;
 
-    private static final int MODE_ENGLISH_INTERPUNCTION = 2;
-    private static final int MODE_CHINESE_INTERPUNCTION = 3;
+    public static final int MODE_ENGLISH_INTERPUNCTION = 2;
+    public static final int MODE_CHINESE_INTERPUNCTION = 3;
+
+    public static final int MODE_NUM_INTEGRAL = 4;
+
+    public static final int MODE_NUM_DECIMAL = 5;
+
+    public static final int MODE_PASSWORD = 6;
     private int currentMode = MODE_CHINESE;
 
     private boolean shiftStyle;
@@ -72,12 +81,19 @@ public class FlexibleKeyboard extends LinearLayout {
     }
 
     private View mKeyboardView1, mKeyboardView2, mKeyboardView3, mKeyboardView4;
+
+    private View mIntegralView, mDecimalView, mPasswordView;
     private InputQwertyKeyboardBinding mBinding1;
     private InputChineseKeyboardBinding mBinding2;
 
     private InputQwertyInterpunctionBinding mBinding3;
 
     private InputChineseInterpunctionBinding mBinding4;
+
+    private InputNumIntegralKeyboardBinding mBindingIntegral;
+    private InputNumDecimalKeyboardBinding mBindingDecimal;
+
+    private InputPasswordKeyboardBinding mBindingPassword;
 
     @SuppressLint("ResourceType")
     private void loadKeyboardLayout() {
@@ -105,37 +121,61 @@ public class FlexibleKeyboard extends LinearLayout {
         mBinding4.setKeyboard(FlexibleKeyboard.this);
         keyboardContainer.addView(mKeyboardView4);
 
+        mIntegralView = LayoutInflater.from(getContext()).inflate(R.layout.input_num_integral_keyboard, null, false);
+        mBindingIntegral = DataBindingUtil.bind(mIntegralView);
+        mBindingIntegral.setKeyboard(FlexibleKeyboard.this);
+        keyboardContainer.addView(mIntegralView);
+
+        mDecimalView = LayoutInflater.from(getContext()).inflate(R.layout.input_num_decimal_keyboard, null, false);
+        mBindingDecimal = DataBindingUtil.bind(mDecimalView);
+        mBindingDecimal.setKeyboard(FlexibleKeyboard.this);
+        keyboardContainer.addView(mDecimalView);
+
+        mPasswordView = LayoutInflater.from(getContext()).inflate(R.layout.input_password_keyboard, null, false);
+        mBindingPassword = DataBindingUtil.bind(mPasswordView);
+        mBindingPassword.setKeyboard(FlexibleKeyboard.this);
+        keyboardContainer.addView(mPasswordView);
+
         resetKeyboardLayout();
     }
 
     private void resetKeyboardLayout() {
         LogUtils.d(TAG, "resetKeyboardLayout currentMode:" + currentMode);
+        mKeyboardView1.setVisibility(GONE);
+        mKeyboardView2.setVisibility(GONE);
+        mKeyboardView3.setVisibility(GONE);
+        mKeyboardView4.setVisibility(GONE);
+        mIntegralView.setVisibility(GONE);
+        mDecimalView.setVisibility(GONE);
+        candidateView.setVisibility(INVISIBLE);
+        mPasswordView.setVisibility(GONE);
         switch (currentMode) {
             case MODE_ENGLISH:
                 mBinding1.setShiftStyle(shiftStyle);
                 mKeyboardView1.setVisibility(VISIBLE);
-                mKeyboardView2.setVisibility(GONE);
-                mKeyboardView3.setVisibility(GONE);
-                mKeyboardView4.setVisibility(GONE);
+                candidateView.setVisibility(VISIBLE);
                 break;
             case MODE_CHINESE:
                 mBinding2.setShiftStyle(shiftStyle);
-                mKeyboardView1.setVisibility(GONE);
                 mKeyboardView2.setVisibility(VISIBLE);
-                mKeyboardView3.setVisibility(GONE);
-                mKeyboardView4.setVisibility(GONE);
+                candidateView.setVisibility(VISIBLE);
                 break;
             case MODE_ENGLISH_INTERPUNCTION:
-                mKeyboardView1.setVisibility(GONE);
-                mKeyboardView2.setVisibility(GONE);
                 mKeyboardView3.setVisibility(VISIBLE);
-                mKeyboardView4.setVisibility(GONE);
+                candidateView.setVisibility(VISIBLE);
                 break;
             case MODE_CHINESE_INTERPUNCTION:
-                mKeyboardView1.setVisibility(GONE);
-                mKeyboardView2.setVisibility(GONE);
-                mKeyboardView3.setVisibility(GONE);
                 mKeyboardView4.setVisibility(VISIBLE);
+                candidateView.setVisibility(VISIBLE);
+                break;
+            case MODE_NUM_INTEGRAL:
+                mIntegralView.setVisibility(VISIBLE);
+                break;
+            case MODE_NUM_DECIMAL:
+                mDecimalView.setVisibility(VISIBLE);
+                break;
+            case MODE_PASSWORD:
+                mPasswordView.setVisibility(VISIBLE);
                 break;
         }
         updateFuncKeyBtn();
@@ -158,6 +198,7 @@ public class FlexibleKeyboard extends LinearLayout {
     public void handleKeyPress(View keyButton) {
         String text = ((KeyButton) keyButton).getText().toString();
         int code = ((KeyButton) keyButton).getInputCode();
+        LogUtils.d(TAG, "handleKeyPress code:" + code + ", text:" + text);
         if (code == Integer.MAX_VALUE && !TextUtils.isEmpty(text) && text.length() == 1) {
             if (currentMode == MODE_CHINESE) {
                 int textCode = text.charAt(0);
@@ -211,6 +252,9 @@ public class FlexibleKeyboard extends LinearLayout {
                     case MODE_CHINESE:
                         mBinding2.setShiftStyle(keyButton.isSelected());
                         break;
+                    case MODE_PASSWORD:
+                        mBindingPassword.setShiftStyle(keyButton.isSelected());
+                        break;
                 }
                 return;
             }
@@ -256,6 +300,10 @@ public class FlexibleKeyboard extends LinearLayout {
         toMode(mode);
     }
 
+    public void setMode(int mode) {
+        toMode(mode);
+    }
+
     private void toMode(int mode) {
         currentMode = mode;
         currentPinyin.clear();
@@ -298,6 +346,9 @@ public class FlexibleKeyboard extends LinearLayout {
             case MODE_ENGLISH_INTERPUNCTION:
                 break;
             case MODE_CHINESE_INTERPUNCTION:
+                break;
+            case MODE_PASSWORD:
+                mBindingPassword.shiftBtn.setSelected(shiftStyle);
                 break;
         }
         TextView enterView = getEnterView();
@@ -381,6 +432,10 @@ public class FlexibleKeyboard extends LinearLayout {
     }
 
     public void reset(boolean resetMode) {
+        if (currentMode == MODE_NUM_INTEGRAL || currentMode == MODE_NUM_DECIMAL
+                || currentMode == MODE_PASSWORD) {
+            return;
+        }
         if (resetMode) {
             toMode(MODE_ENGLISH);
         } else {

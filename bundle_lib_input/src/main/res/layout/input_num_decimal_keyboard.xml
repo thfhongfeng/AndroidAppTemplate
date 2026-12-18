@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <data>
+
+        <variable
+            name="keyboard"
+            type="com.pine.app.lib.input.FlexibleKeyboard" />
+    </data>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="0"
+                android:textSize="@dimen/sp_16" />
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="."
+                android:textSize="@dimen/sp_16" />
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:drawableTop="@drawable/input_key_btn_delete"
+                android:gravity="center"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:paddingTop="@dimen/dp_15"
+                android:textSize="@dimen/sp_16"
+                app:input_code="-101" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="1"
+                android:textSize="@dimen/sp_16" />
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="2"
+                android:textSize="@dimen/sp_16" />
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="3"
+                android:textSize="@dimen/sp_16" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="4"
+                android:textSize="@dimen/sp_16" />
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="5"
+                android:textSize="@dimen/sp_16" />
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="6"
+                android:textSize="@dimen/sp_16" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="7"
+                android:textSize="@dimen/sp_16" />
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="8"
+                android:textSize="@dimen/sp_16" />
+
+            <com.pine.app.lib.input.KeyButton
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="@dimen/dp_42"
+                android:layout_margin="@dimen/dp_2"
+                android:layout_weight="2"
+                android:onClick="@{(view) -> keyboard.handleKeyPress(view)}"
+                android:text="9"
+                android:textSize="@dimen/sp_16" />
+
+        </LinearLayout>
+    </LinearLayout>
+</layout>

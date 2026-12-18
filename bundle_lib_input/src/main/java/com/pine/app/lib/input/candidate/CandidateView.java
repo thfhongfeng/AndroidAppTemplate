@@ -56,7 +56,7 @@ public class CandidateView extends ConstraintLayout {
                 mKeyboard.onCandidateSelect(mCandidateAssemble == null ? "" : mCandidateAssemble.getPinyin(), data);
             }
         });
-        right_more_iv.setOnClickListener(new View.OnClickListener() {
+        right_more_iv.setOnClickListener(new OnClickListener() {
 
             @Override
             public void onClick(View v) {

@@ -47,6 +47,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -69,6 +70,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public abstract class Activity extends AppCompatActivity
         implements EasyPermissions.PermissionCallbacks, EasyPermissions.RationaleCallbacks,
         ILifeCircleViewContainer {
+    private final String mInstanceTag = UUID.randomUUID().toString();
+
+    public String getInstanceTag() {
+        return mInstanceTag;
+    }
+
     public final int REQUEST_ACCESS_PERMISSION = 33333;
     public final int REQUEST_ACCESS_FLOAT_WINDOW_PERMISSION = 33336;
     protected final String TAG = LogUtils.makeLogTag(this.getClass());
