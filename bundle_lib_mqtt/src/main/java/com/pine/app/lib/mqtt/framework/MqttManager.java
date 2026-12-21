@@ -6,7 +6,7 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Handler;
 import android.os.IBinder;
-import android.text.TextUtils;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 
@@ -20,17 +20,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MqttManager {
     protected final String TAG = this.getClass().getSimpleName();
 
-    private static MqttManager instance;
+    protected MqttHelper mWorker;
 
-    private MqttManager() {
-        mWorker = MqttHelper.getInstance();
-    }
-
-    public static synchronized MqttManager getInstance() {
-        if (instance == null) {
-            instance = new MqttManager();
-        }
-        return instance;
+    public MqttManager() {
+        mWorker = new MqttHelper();
     }
 
     private boolean ENABLE = true;
@@ -43,38 +36,35 @@ public class MqttManager {
         return ENABLE;
     }
 
-
     protected Context mContext;
     private ConcurrentHashMap<String, MqttService.IConnectionCallback> mConnectCbMap = new ConcurrentHashMap<>();
-    private IInitCallback mInitCallback;
 
     private MqttService.IMqttBinder mMqttBinder;
+    private MqttService.IConnectionCallback mConnectionCallback;
     protected MqttConfig mConfig;
-    protected MqttHelper mWorker;
+
+    protected ITopicRule mTopicRule;
     private volatile boolean mIsInitProcessing;
 
     private AcceptActionRegistry mAcceptActionRegistry = new AcceptActionRegistry();
 
-    public synchronized void init(Context context, @NonNull MqttConfig config) {
-        init(context, config, null, null);
+    public synchronized void init(Context context, @NonNull MqttConfig config, @NonNull ITopicRule rule) {
+        init(context, config, rule, null);
     }
 
-    public synchronized void init(Context context, @NonNull MqttConfig config,
-                                  IInitCallback callback, IServiceListener listener) {
+    public synchronized void init(Context context, @NonNull MqttConfig config, @NonNull ITopicRule rule,
+                                  IServiceListener listener) {
         mConfig = config;
-        mAcceptActionRegistry.setConfig(config);
-        mInitCallback = callback;
+        mTopicRule = rule;
         if (!isMqttEnable()) {
-            if (callback != null) {
-                callback.onFail(IInitCallback.ERR_FUN_NOT_ENABLE);
-            }
             LogUtils.w(TAG, "init => not enable");
             return;
         }
+        if (mConfig == null || mTopicRule == null) {
+            LogUtils.w(TAG, "init => config or topic rule is null");
+            return;
+        }
         if (isInit()) {
-            if (callback != null) {
-                callback.onInit();
-            }
             LogUtils.w(TAG, "init => already init");
             return;
         }
@@ -84,12 +74,15 @@ public class MqttManager {
         }
         LogUtils.d(TAG, "init");
         mContext = context;
-        mReleaseFlag = false;
+        mAcceptActionRegistry.register(rule.getActionAcceptor(), mWorker, config);
         mIsInitProcessing = true;
 
-        MqttService.setConnectListener(new MqttService.IConnectionCallback() {
+        mConnectionCallback = new MqttService.IConnectionCallback() {
             @Override
             public void onConnected() {
+                if (listener != null) {
+                    listener.onMqttServerConnected();
+                }
                 for (MqttService.IConnectionCallback callback : mConnectCbMap.values()) {
                     if (callback != null) {
                         callback.onConnected();
@@ -113,6 +106,9 @@ public class MqttManager {
                         callback.onDisconnect(reason, cause);
                     }
                 }
+                if (listener != null) {
+                    listener.onMqttServerDisconnected(reason, cause);
+                }
             }
 
             @Override
@@ -123,32 +119,7 @@ public class MqttManager {
                     }
                 }
             }
-
-            @Override
-            public void onServerState(String state) {
-                mIsInitProcessing = false;
-                if (TextUtils.equals(state, STATE_ON_CREATE)) {
-                    if (mInitCallback != null) {
-                        mInitCallback.onInit();
-                    }
-                    if (listener != null) {
-                        listener.onMqttServerInit();
-                    }
-                } else if (TextUtils.equals(state, STATE_ON_DESTROY)) {
-                    if (listener != null) {
-                        listener.onMqttServerRelease();
-                    }
-                    if (!mReleaseFlag) {
-                        bindMqttService();
-                    }
-                }
-                for (MqttService.IConnectionCallback callback : mConnectCbMap.values()) {
-                    if (callback != null) {
-                        callback.onServerState(state);
-                    }
-                }
-            }
-        });
+        };
 
         //绑定Mqtt Service
         bindMqttService();
@@ -162,44 +133,50 @@ public class MqttManager {
         mConnectCbMap.remove(tag);
     }
 
-    private boolean mReleaseFlag;
-
     public synchronized void release() {
-        mReleaseFlag = true;
         if (!isMqttEnable()) {
             LogUtils.w(TAG, "init => not enable");
             return;
         }
         LogUtils.d(TAG, "release");
         clearAllResponseCb();
+        MqttService.IMqttBinder binder = mMqttBinder;
+        mMqttBinder = null;
+        if (binder != null) {
+            try {
+                // 主动释放当前连接会话，避免多连接时服务仍被其他连接持有导致资源无法回收
+                binder.release();
+            } catch (Exception e) {
+                LogUtils.e(TAG, "release binder err:" + e);
+            }
+        }
         if (mContext != null) {
             try {
                 mContext.unbindService(mMqttConnection);
             } catch (Exception e) {
             }
         }
-        mMqttBinder = null;
         mIsInitProcessing = false;
-        mInitCallback = null;
+        mConnectionCallback = null;
         mConnectCbMap.clear();
         mConfig = null;
-    }
-
-    public synchronized void registerActionAcceptor(Object actionAcceptor) {
-        if (ENABLE) {
-            mAcceptActionRegistry.register(actionAcceptor);
-        }
     }
 
     public synchronized void restart() {
         if (!isMqttEnable()) {
             return;
         }
+        final Context context = mContext;
+        final MqttConfig config = mConfig;
+        final ITopicRule rule = mTopicRule;
         release();
-        new Handler().post(new Runnable() {
+        if (context == null || config == null) {
+            return;
+        }
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
             public void run() {
-                init(mContext, null);
+                init(context, config, rule);
             }
         });
     }
@@ -340,10 +317,12 @@ public class MqttManager {
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
             LogUtils.d(TAG, "onServiceConnected name:" + name);
-            mMqttBinder = (MqttService.IMqttBinder) service;
+            MqttService.IMqttBinder binder = (MqttService.IMqttBinder) service;
+            mMqttBinder = binder;
             mIsInitProcessing = false;
-            mMqttBinder.connect();
-            mMqttBinder.setWorker(mWorker);
+            binder.setConnectListener(mConnectionCallback);
+            binder.setup(mWorker, mTopicRule);
+            binder.connect();
         }
 
         // 当调用 unbindService 时，onServiceDisconnected 不一定会被立即调用，而是在系统认为适当的时机。
@@ -357,6 +336,10 @@ public class MqttManager {
     };
 
     private void bindMqttService() {
+        if (mContext == null) {
+            LogUtils.w(TAG, "bindMqttService fail for context is null");
+            return;
+        }
         Intent intent = new Intent(mContext, MqttService.class);
         intent.putExtra(MqttService.INTENT_CONFIG_DATA_KEY, mConfig);
         mContext.bindService(intent, mMqttConnection, Context.BIND_AUTO_CREATE);
@@ -375,19 +358,9 @@ public class MqttManager {
         mWorker.unListen(tag);
     }
 
-    public interface IInitCallback {
-        int ERR_DEFAULT = 0;
-        int ERR_FUN_NOT_ENABLE = 1;
-        int ERR_INIT_WAIT_NET_CONN = 2;
-
-        void onInit();
-
-        void onFail(int errCode);
-    }
-
     public interface IServiceListener {
-        void onMqttServerInit();
+        void onMqttServerConnected();
 
-        void onMqttServerRelease();
+        void onMqttServerDisconnected(int reason, Throwable cause);
     }
 }

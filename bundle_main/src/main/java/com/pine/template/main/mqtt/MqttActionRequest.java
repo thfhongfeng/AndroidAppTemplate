@@ -1,9 +1,7 @@
 package com.pine.template.main.mqtt;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
-import com.pine.app.lib.mqtt.framework.MqttManager;
 import com.pine.app.lib.mqtt.framework.listener.MqttRespond;
 import com.pine.app.template.bundle_main.BuildConfigKey;
 import com.pine.template.base.config.switcher.ConfigSwitcherServer;
@@ -47,7 +45,7 @@ public class MqttActionRequest {
         if (!isPrepared(callback)) {
             return false;
         }
-        MqttManager.getInstance().request(tag, RequestAction.A_KEEP_LIVE,
+        MqttClient.getMqttManager().request(tag, RequestAction.A_KEEP_LIVE,
                 MqttConfigBuilder.get2CSubject(), MqttConfigBuilder.get2CSubjectFlag(), mode, new MqttRespond.IMqttRespond<String>() {
                     @Override
                     public void onReply(String data) {

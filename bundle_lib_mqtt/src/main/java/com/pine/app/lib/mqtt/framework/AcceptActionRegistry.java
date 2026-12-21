@@ -2,7 +2,8 @@ package com.pine.app.lib.mqtt.framework;
 
 import android.text.TextUtils;
 
-import com.google.gson.Gson;
+import androidx.annotation.NonNull;
+
 import com.google.gson.reflect.TypeToken;
 import com.pine.app.lib.mqtt.BuildConfig;
 import com.pine.app.lib.mqtt.framework.listener.MqttListener;
@@ -22,15 +23,14 @@ public class AcceptActionRegistry {
     // 存储命令到方法的映射
     private final ConcurrentHashMap<String, ConcurrentHashMap<String, MethodHandler>> mHandlerMap = new ConcurrentHashMap<>();
 
-    private MqttConfig mConfig;
-
-    public void setConfig(MqttConfig config) {
-        mConfig = config;
-    }
 
     // 注册带注解的方法
-    public void register(Object service) {
-        LogUtils.d(TAG, "Mqtt register all acceptAction in class:" + service + ", config:" + mConfig);
+    public void register(Object service, @NonNull MqttHelper helper, @NonNull MqttConfig config) {
+        LogUtils.d(TAG, "Mqtt register all acceptAction in class:" + service + ", config:" + config);
+        if (service == null || helper == null) {
+            LogUtils.w(TAG, "Mqtt action acceptor register fail: service or helper is null");
+            return;
+        }
         mHandlerMap.clear();
         for (Method method : service.getClass().getDeclaredMethods()) {
             if (method.isAnnotationPresent(AcceptAction.class)) {
@@ -55,7 +55,7 @@ public class AcceptActionRegistry {
                             + " for method:" + method.getName());
                 }
                 final String myTag = tag;
-                MqttHelper.getInstance().listen(myTag, acceptAction, new MqttListener.IMqttListener<String>() {
+                helper.listen(myTag, acceptAction, new MqttListener.IMqttListener<String>() {
                     @Override
                     public void onReceive(Topic topic, String data) {
                         ConcurrentHashMap<String, MethodHandler> map = mHandlerMap.get(acceptAction);
@@ -68,10 +68,10 @@ public class AcceptActionRegistry {
                                 Object ret = handler.invoke(topic, data);
                                 if (ret != null && ret instanceof ReplyData) {
                                     ReplyData replyData = (ReplyData) ret;
-                                    if (mConfig != null) {
-                                        replyData.setBaseParams(mConfig.getBaseParams());
+                                    if (config != null) {
+                                        replyData.setBaseParams(config.getBaseParams());
                                     }
-                                    MqttHelper.getInstance().reply(topic, replyData);
+                                    helper.reply(topic, replyData);
                                 }
                             } catch (Exception e) {
                                 LogUtils.e(TAG, "Mqtt onReceive by MethodHandler fail:" + e);
@@ -123,7 +123,7 @@ public class AcceptActionRegistry {
         private Object parseDynamicType(String json, Type type) {
             // 非泛型类型直接反序列化
             if (!(type instanceof ParameterizedType)) {
-                return GsonFactory.createSimpleGson().fromJson(json, type);
+                return GsonFactory.createGson().fromJson(json, type);
             }
 
             // 处理泛型类型
@@ -142,7 +142,7 @@ public class AcceptActionRegistry {
                     resolvedArgs
             ).getType();
 
-            return GsonFactory.createSimpleGson().fromJson(json, resolvedType);
+            return GsonFactory.createGson().fromJson(json, resolvedType);
         }
     }
 }

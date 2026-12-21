@@ -5,11 +5,18 @@ import static com.pine.app.lib.mqtt.framework.Topic.STEP_REQUEST;
 
 import com.pine.tool.util.LogUtils;
 
-public class TopicRule implements ITopicRule {
-    private final static String TAG = TopicRule.class.getSimpleName();
+public class DefaultTopicRule implements ITopicRule {
+    private final static String TAG = DefaultTopicRule.class.getSimpleName();
 
     public static final String GROUP = "group";
     public static final String ACTION_FLAG_SEG = "action";
+
+    private Object mActionAcceptor;
+
+    public DefaultTopicRule(Object actionAcceptor) {
+        LogUtils.i(TAG, "DefaultTopicRule => actionAcceptor:" + actionAcceptor);
+        mActionAcceptor = actionAcceptor;
+    }
 
     /**
      * topic构成
@@ -28,6 +35,11 @@ public class TopicRule implements ITopicRule {
 
     private String buildMySeg(String mySubject, String myId) {
         return mySubject + "_" + myId;
+    }
+
+    @Override
+    public Object getActionAcceptor() {
+        return mActionAcceptor;
     }
 
     @Override

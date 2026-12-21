@@ -4,7 +4,6 @@ import android.content.Context;
 
 import androidx.annotation.NonNull;
 
-import com.pine.app.lib.mqtt.framework.MqttManager;
 import com.pine.app.lib.mqtt.framework.service.MqttService;
 import com.pine.app.template.bundle_main.BuildConfigKey;
 import com.pine.template.base.bgwork.AppBgManager;
@@ -14,6 +13,7 @@ import com.pine.template.base.business.track.AppTrackManager;
 import com.pine.template.base.business.track.TrackDefaultBuilder;
 import com.pine.template.base.config.switcher.ConfigSwitcherServer;
 import com.pine.template.main.R;
+import com.pine.template.main.mqtt.MqttClient;
 import com.pine.tool.util.LogUtils;
 
 import java.text.SimpleDateFormat;
@@ -54,7 +54,7 @@ public class TrackRecordHelper implements OnNetworkChangedListener {
         ENABLE_DEBUG_TRACK = ConfigSwitcherServer.isEnable(BuildConfigKey.ENABLE_DEBUG_TRACK);
         recordInfoAppStart();
         AppBgManager.regNetworkChangedListener(this);
-        MqttManager.getInstance().addConnectListener(String.valueOf(context.hashCode()),
+        MqttClient.getMqttManager().addConnectListener(String.valueOf(context.hashCode()),
                 new MqttService.IConnectionCallback() {
                     @Override
                     public void onConnected() {
@@ -68,18 +68,13 @@ public class TrackRecordHelper implements OnNetworkChangedListener {
 
                     @Override
                     public void onDisconnect(int errCode, Throwable cause) {
-                        String reason = parseDisConnectErrCode(errCode, cause);
+                        String reason = MqttClient.getInstance().parseDisconnectErrCode(errCode, cause);
                         recordInfoMqttDisconnect(reason);
                     }
 
                     @Override
                     public void reConnectByChecker() {
                         recordInfoMqttReconnectByCheck();
-                    }
-
-                    @Override
-                    public void onServerState(String state) {
-                        recordInfoMqttService(state);
                     }
                 });
         mInit = true;
@@ -91,7 +86,7 @@ public class TrackRecordHelper implements OnNetworkChangedListener {
         tryRecordInfoNet(true);
         recordInfoAppStop();
         AppBgManager.unRegNetworkChangedListener(this);
-        MqttManager.getInstance().removeConnectListener(String.valueOf(context.hashCode()));
+        MqttClient.getMqttManager().removeConnectListener(String.valueOf(context.hashCode()));
         mInit = false;
 
         AppTrackManager.getInstance().doFinishJob();
@@ -220,7 +215,7 @@ public class TrackRecordHelper implements OnNetworkChangedListener {
         Date recordDate = new Date();
         String actionData = mContext.getString(R.string.main_info_mqtt_state_keep_live,
                 mSimpleDateFormat.format(recordDate), sendCount, replyCount,
-                String.valueOf(MqttManager.getInstance().isMqttConnected()));
+                String.valueOf(MqttClient.getMqttManager().isMqttConnected()));
         AppTrackManager.getInstance().recordInfoState(TrackDefaultBuilder.MODULE_STATE_INFO, DEFAULT_CUR_CLASS,
                 TrackDefaultBuilder.INFO_MQTT_STATE_KEEP_LIVE, actionData,
                 recordDate.getTime(), true);
@@ -303,32 +298,5 @@ public class TrackRecordHelper implements OnNetworkChangedListener {
         AppTrackManager.getInstance().recordOperation(TrackDefaultBuilder.MODULE_DEBUG, DEFAULT_CUR_CLASS,
                 TrackDefaultBuilder.DEBUG, actionData,
                 recordDate.getTime(), true);
-    }
-
-
-    ////////////////////////////////////////////////////////////////////////////////
-    ////////////////////////////////////////////////////////////////////////////////
-    ////////////////////////////////////////////////////////////////////////////////
-    private String parseDisConnectErrCode(int errCode, Throwable cause) {
-        switch (errCode) {
-            case MqttService.IConnectionCallback.REASON_DEFAULT:
-                return "REASON_DEFAULT";
-            case MqttService.IConnectionCallback.REASON_EXCEPTION:
-                return "REASON_EXCEPTION";
-            case MqttService.IConnectionCallback.REASON_FUN_NOT_ENABLE:
-                return "REASON_FUN_NOT_ENABLE";
-            case MqttService.IConnectionCallback.REASON_NOT_INIT:
-                return "REASON_NOT_INIT";
-            case MqttService.IConnectionCallback.REASON_CONNECT_FAIL:
-                return cause.getMessage();
-            case MqttService.IConnectionCallback.REASON_NET_DISCONNECT:
-                return "REASON_NET_DISCONNECT";
-            case MqttService.IConnectionCallback.REASON_SUBSCRIBE_FAIL:
-                return "REASON_SUBSCRIBE_FAIL";
-            case MqttService.IConnectionCallback.REASON_RELEASE:
-                return "REASON_RELEASE";
-            default:
-                return "UNKNOWN";
-        }
     }
 }

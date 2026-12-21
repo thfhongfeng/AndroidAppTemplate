@@ -8,11 +8,11 @@ import android.text.TextUtils;
 import androidx.annotation.NonNull;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.pine.app.lib.mqtt.framework.listener.MqttListener;
 import com.pine.app.lib.mqtt.framework.listener.MqttRespond;
 import com.pine.app.lib.mqtt.framework.service.MqttService;
+import com.pine.tool.util.LogUtils;
 import com.pine.tool.util.type.GsonFactory;
 
 import org.json.JSONException;
@@ -27,35 +27,28 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MqttHelper {
     protected final String TAG = this.getClass().getSimpleName();
 
-    private static MqttHelper instance;
-
-    private MqttHelper() {
-
-    }
-
-    public static synchronized MqttHelper getInstance() {
-        if (instance == null) {
-            instance = new MqttHelper();
-        }
-        return instance;
-    }
-
     private final long RESPONSE_DEFAULT_TIMEOUT = 10 * 1000;
 
     protected Context mContext;
     protected MqttService.MqttBinder mBinder;
+    protected ITopicRule mTopicRule;
     protected MqttConfig mConfig;
     protected Gson sGson = GsonFactory.createGson();
 
     protected ConcurrentHashMap<String, LinkedHashMap<String, MqttRespond>> mResponseCbMap = new ConcurrentHashMap<>();
     protected ConcurrentHashMap<String, LinkedHashMap<String, MqttListener>> mListenersMap = new ConcurrentHashMap<>();
-    protected Handler mResponseTimeoutH;
+    protected Handler mResponseTimeoutH = new Handler(Looper.getMainLooper());
 
-    public void init(Context context, MqttService.MqttBinder binder, MqttConfig config) {
+    public void init(@NonNull Context context, @NonNull MqttService.MqttBinder binder,
+                     @NonNull MqttConfig config, @NonNull ITopicRule topicRule) {
         mContext = context;
         mBinder = binder;
         mConfig = config;
-        mResponseTimeoutH = new Handler(Looper.getMainLooper());
+        mTopicRule = topicRule;
+    }
+
+    public boolean isInit() {
+        return mConfig != null || mTopicRule != null;
     }
 
     public synchronized boolean isMqttConnected() {
@@ -68,6 +61,8 @@ public class MqttHelper {
         mListenersMap.clear();
         mContext = null;
         mBinder = null;
+        mTopicRule = null;
+        mConfig = null;
     }
 
     public <T> void reply(Topic requestTopic, ReplyData<T> replyData) {
@@ -75,10 +70,14 @@ public class MqttHelper {
     }
 
     public <T> void reply(Topic requestTopic, ReplyData<T> replyData, int qos, boolean retained) {
+        if (!isInit()) {
+            LogUtils.w(TAG, "MqttHelper is not init");
+            return;
+        }
         if (replyData != null) {
             replyData.setReplyTime(System.currentTimeMillis());
         }
-        String replyTopic = TopicRuleManager.toReplyTopic(requestTopic, mConfig.getMySubject(), mConfig.getMyId());
+        String replyTopic = mTopicRule.toReplyTopic(requestTopic, mConfig.getMySubject(), mConfig.getMyId());
         publish(replyTopic, sGson.toJson(replyData), qos, retained);
     }
 
@@ -103,6 +102,10 @@ public class MqttHelper {
     }
 
     public <T> void request(String action, String targetSubject, String targetFlag, T data, int qos, boolean retained) {
+        if (!isInit()) {
+            LogUtils.w(TAG, "MqttHelper is not init");
+            return;
+        }
         RequestData requestData;
         if (data == null) {
             requestData = RequestData.build(mConfig.getBaseParams());
@@ -110,7 +113,7 @@ public class MqttHelper {
             requestData = RequestData.build(data, mConfig.getBaseParams());
         }
         requestData.setRequestTime(System.currentTimeMillis());
-        String topic = TopicRuleManager.buildTopicRequest(mConfig.getTopicHead(), mConfig.getMySubject(), mConfig.getMyId(), action, targetSubject, targetFlag);
+        String topic = mTopicRule.buildTopicRequest(mConfig.getTopicHead(), mConfig.getMySubject(), mConfig.getMyId(), action, targetSubject, targetFlag);
         publish(topic, sGson.toJson(requestData), qos, retained);
     }
 
@@ -119,6 +122,10 @@ public class MqttHelper {
     }
 
     public <T> void requestGroup(String action, String group, T data, int qos, boolean retained) {
+        if (!isInit()) {
+            LogUtils.w(TAG, "MqttHelper is not init");
+            return;
+        }
         RequestData requestData;
         if (data == null) {
             requestData = RequestData.build(mConfig.getBaseParams());
@@ -126,7 +133,7 @@ public class MqttHelper {
             requestData = RequestData.build(data, mConfig.getBaseParams());
         }
         requestData.setRequestTime(System.currentTimeMillis());
-        String topic = TopicRuleManager.buildGroupRequest(mConfig.getTopicHead(), mConfig.getMySubject(), mConfig.getMyId(), group, action);
+        String topic = mTopicRule.buildGroupRequest(mConfig.getTopicHead(), mConfig.getMySubject(), mConfig.getMyId(), group, action);
         publish(topic, sGson.toJson(requestData), qos, retained);
     }
 
@@ -135,6 +142,10 @@ public class MqttHelper {
     }
 
     public <T> void requestBroadcast(String action, T data, int qos, boolean retained) {
+        if (!isInit()) {
+            LogUtils.w(TAG, "MqttHelper is not init");
+            return;
+        }
         RequestData requestData;
         if (data == null) {
             requestData = RequestData.build(mConfig.getBaseParams());
@@ -142,7 +153,7 @@ public class MqttHelper {
             requestData = RequestData.build(data, mConfig.getBaseParams());
         }
         requestData.setRequestTime(System.currentTimeMillis());
-        String topic = TopicRuleManager.buildBroadcastRequest(mConfig.getTopicHead(), mConfig.getMySubject(), mConfig.getMyId(), action);
+        String topic = mTopicRule.buildBroadcastRequest(mConfig.getTopicHead(), mConfig.getMySubject(), mConfig.getMyId(), action);
         publish(topic, sGson.toJson(requestData), qos, retained);
     }
 

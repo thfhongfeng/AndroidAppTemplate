@@ -1,6 +1,8 @@
 package com.pine.app.lib.mqtt.framework;
 
 public interface ITopicRule {
+    Object getActionAcceptor();
+
     Topic parseTopic(String topicHead, String topicStr);
 
     String subscribeTopicForMe(String topicHead, String mySubject, String myId);

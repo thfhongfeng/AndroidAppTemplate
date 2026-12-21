@@ -10,6 +10,8 @@ public class MqttRespond {
     public static int ERR_NO_NET = 3;
     public static int ERR_BUSINESS = 4;
 
+    public static int ERR_INCORRECT_CUSTOMER = 5;
+
     public static int ERR_MQTT_SERVER_NOT_INIT = 11;
     public static int ERR_MQTT_NOT_PREPARED = 12;
 

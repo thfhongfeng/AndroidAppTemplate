@@ -2,6 +2,8 @@ package com.pine.app.lib.mqtt.framework;
 
 import android.text.TextUtils;
 
+import androidx.annotation.NonNull;
+
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -130,11 +132,11 @@ public class MqttConfig implements Serializable {
         this.baseParams = baseParams;
     }
 
-    public SubscribeInfo getSubscribeTopics() {
+    public SubscribeInfo getSubscribeTopics(@NonNull ITopicRule rule) {
         List<String> topics = new ArrayList<>();
         List<Integer> qos = new ArrayList<>();
         if (subscribeBroadcastQos > -1) {
-            String topic = TopicRuleManager.subscribeBroadcast(topicHead);
+            String topic = rule.subscribeBroadcast(topicHead);
             if (!TextUtils.isEmpty(topic)) {
                 topics.add(topic);
                 qos.add(subscribeBroadcastQos);
@@ -143,7 +145,7 @@ public class MqttConfig implements Serializable {
         if (subscribeGroupList != null) {
             for (SubscribeInfo.SubscribeItem item : subscribeGroupList) {
                 if (item != null && item.isValid()) {
-                    String topic = TopicRuleManager.subscribeGroup(topicHead, item.topic);
+                    String topic = rule.subscribeGroup(topicHead, item.topic);
                     if (!TextUtils.isEmpty(topic)) {
                         topics.add(topic);
                         qos.add(item.qos);
@@ -152,7 +154,7 @@ public class MqttConfig implements Serializable {
             }
         }
         if (subscribeMyQos > -1) {
-            String topic = TopicRuleManager.subscribeTopicForMe(topicHead, mySubject, myId);
+            String topic = rule.subscribeTopicForMe(topicHead, mySubject, myId);
             if (!TextUtils.isEmpty(topic)) {
                 topics.add(topic);
                 qos.add(subscribeMyQos);

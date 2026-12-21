@@ -6,8 +6,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.format.Formatter;
 
+import androidx.annotation.NonNull;
+
+import com.pine.app.lib.mqtt.framework.DefaultTopicRule;
 import com.pine.app.lib.mqtt.framework.MqttManager;
 import com.pine.app.lib.mqtt.framework.listener.MqttRespond;
+import com.pine.app.lib.mqtt.framework.service.MqttService;
 import com.pine.app.template.bundle_main.BuildConfigKey;
 import com.pine.template.base.config.switcher.ConfigSwitcherServer;
 import com.pine.template.base.manager.StorageManager;
@@ -39,21 +43,26 @@ public class MqttClient {
         return instance;
     }
 
-    public void init(Context context) {
+    private MqttManager mMqttManager = new MqttManager();
+
+    public static MqttManager getMqttManager() {
+        return getInstance().mMqttManager;
+    }
+
+    public void init(@NonNull Context context) {
         mContext = context;
-        MqttManager.getInstance().enable(FUN_MQTT);
-        MqttManager.getInstance().init(mContext, MqttConfigBuilder.buildConfig(),
-                null, new MqttManager.IServiceListener() {
+        mMqttManager.enable(FUN_MQTT);
+        mMqttManager.init(mContext, MqttConfigBuilder.buildConfig(), new DefaultTopicRule(new MqttActionAcceptor()),
+                new MqttManager.IServiceListener() {
                     @Override
-                    public void onMqttServerInit() {
-                        MqttManager.getInstance().registerActionAcceptor(new MqttActionAcceptor());
+                    public void onMqttServerConnected() {
                         mLastKeepLive = System.currentTimeMillis();
                         startKeepAliveTimer();
                         scheduleCheckState(75 * 1000, 5 * 60 * 1000);
                     }
 
                     @Override
-                    public void onMqttServerRelease() {
+                    public void onMqttServerDisconnected(int reason, Throwable cause) {
                         mCheckHandler.removeCallbacksAndMessages(null);
                         recordKeepLive();
                         stopKeepAliveTimer();
@@ -61,16 +70,39 @@ public class MqttClient {
                 });
     }
 
+    public String parseDisconnectErrCode(int errCode, Throwable cause) {
+        switch (errCode) {
+            case MqttService.IConnectionCallback.REASON_DEFAULT:
+                return "REASON_DEFAULT";
+            case MqttService.IConnectionCallback.REASON_EXCEPTION:
+                return "REASON_EXCEPTION";
+            case MqttService.IConnectionCallback.REASON_FUN_NOT_ENABLE:
+                return "REASON_FUN_NOT_ENABLE";
+            case MqttService.IConnectionCallback.REASON_NOT_INIT:
+                return "REASON_NOT_INIT";
+            case MqttService.IConnectionCallback.REASON_CONNECT_FAIL:
+                return cause.getMessage();
+            case MqttService.IConnectionCallback.REASON_NET_DISCONNECT:
+                return "REASON_NET_DISCONNECT";
+            case MqttService.IConnectionCallback.REASON_SUBSCRIBE_FAIL:
+                return "REASON_SUBSCRIBE_FAIL";
+            case MqttService.IConnectionCallback.REASON_RELEASE:
+                return "REASON_RELEASE";
+            default:
+                return "UNKNOWN";
+        }
+    }
+
     public void release() {
-        MqttManager.getInstance().release();
+        mMqttManager.release();
     }
 
     public boolean isPrepared() {
-        return MqttManager.getInstance().isMqttConnected();
+        return mMqttManager.isMqttConnected();
     }
 
     public boolean isPrepared(MqttRespond.IMqttRespond callback) {
-        return MqttManager.getInstance().isMqttConnected(callback);
+        return mMqttManager.isMqttConnected(callback);
     }
 
     private long mLastKeepLive;
