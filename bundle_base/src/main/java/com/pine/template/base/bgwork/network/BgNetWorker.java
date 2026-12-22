@@ -33,24 +33,77 @@ public class BgNetWorker {
     private BgNetWorker() {
         mContext = AppUtils.getApplicationContext();
         mMainHandler = new Handler(Looper.getMainLooper());
+
+        mMainHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                refreshNetworkState();
+            }
+        }, 3000);
     }
 
     private NetworkType mNetworkType = null;
     private int mWifiLevel = Integer.MIN_VALUE;
     private int mMobileLevel = Integer.MIN_VALUE;
 
-    public void setNetworkType(NetworkType networkType) {
+    public String getNetWorkDesc() {
+        if (mNetworkType == null) {
+            return "未知";
+        }
+        switch (mNetworkType) {
+            case NETWORK_2G:
+                return "2G(" + (getMobileLevel() > -1
+                        ? String.valueOf(getMobileLevel()) : "-") + ")";
+            case NETWORK_3G:
+                return "3G(" + (getMobileLevel() > -1
+                        ? String.valueOf(getMobileLevel()) : "-") + ")";
+            case NETWORK_4G:
+                return "4G(" + (getMobileLevel() > -1
+                        ? String.valueOf(getMobileLevel()) : "-") + ")";
+            case NETWORK_5G:
+                return "5G(" + (getMobileLevel() > -1
+                        ? String.valueOf(getMobileLevel()) : "-") + ")";
+            case NETWORK_ETHERNET:
+                return "以太网";
+            case NETWORK_WIFI:
+                return "wifi(" + (getWifiLevel() > -1
+                        ? String.valueOf(getWifiLevel()) : "-") + ")";
+            default:
+                return "-";
+        }
+    }
+
+    public NetworkType getNetworkType() {
+        return mNetworkType;
+    }
+
+    public int getWifiLevel() {
+        return mWifiLevel;
+    }
+
+    public int getMobileLevel() {
+        return mMobileLevel;
+    }
+
+    public NetworkType refreshNetworkState() {
+        LogUtils.d(TAG, "refreshNetworkState");
+        NetworkType networkType = BgNetworkUtils.getNetworkType();
+        setNetworkType(networkType);
+        return networkType;
+    }
+
+    private void setNetworkType(NetworkType networkType) {
         LogUtils.d(TAG, "setNetworkType cur:" + networkType + ", last:" + mNetworkType);
         if (mNetworkType != networkType) {
-            if (isWifiType()) {
-                mWifiLevel = BgNetworkHelper.getWifiSignal(mContext);
-            }
             mNetworkType = networkType;
             onNetworkType(null);
-            if (BgNetworkHelper.isMobilType(mNetworkType)) {
-                BgNetworkHelper.listenMobileSignal(mContext, mPhoneStateListener);
+            if (BgNetworkUtils.isMobilType(mNetworkType)) {
+                BgNetworkUtils.listenMobileSignal(mContext, mPhoneStateListener);
             } else {
-                BgNetworkHelper.unListenMobileSignal(mContext, mPhoneStateListener);
+                BgNetworkUtils.unListenMobileSignal(mContext, mPhoneStateListener);
+            }
+            if (isWifiType()) {
+                onWifiLevel(true, null);
             }
         }
     }
@@ -60,15 +113,15 @@ public class BgNetWorker {
             return;
         }
         List<OnNetworkChangedListener> listeners = getListeners(newListener);
-        boolean isWifiType = BgNetworkHelper.isWifiType(mNetworkType);
-        boolean isMobileType = BgNetworkHelper.isMobilType(mNetworkType);
+        boolean isWifiType = BgNetworkUtils.isWifiType(mNetworkType);
+        boolean isMobileType = BgNetworkUtils.isMobilType(mNetworkType);
         for (OnNetworkChangedListener listener : listeners) {
             if (mNetworkType == NetworkType.NETWORK_NO) {
                 listener.onDisconnected();
             } else {
                 listener.onConnected(mNetworkType);
                 if (isWifiType) {
-                    listener.onWifiSignalChange(BgNetworkHelper.getWifiSignal(mContext));
+                    listener.onWifiSignalChange(BgNetworkUtils.getWifiSignal(mContext));
                 }
                 if (isMobileType) {
                     listener.onMobileSignalChange(mMobileLevel);
@@ -77,12 +130,8 @@ public class BgNetWorker {
         }
     }
 
-    public void setWifiLevel(boolean checkEqual) {
-        onWifiLevel(checkEqual, null);
-    }
-
-    public void onWifiLevel(boolean checkEqual, OnNetworkChangedListener newListener) {
-        int wifiLevel = BgNetworkHelper.getWifiSignal(mContext);
+    private void onWifiLevel(boolean checkEqual, OnNetworkChangedListener newListener) {
+        int wifiLevel = BgNetworkUtils.getWifiSignal(mContext);
         if (!checkEqual || mWifiLevel != wifiLevel) {
             LogUtils.d(TAG, "onWifiLevel cur:" + wifiLevel + ", last:" + mWifiLevel);
             mWifiLevel = wifiLevel;
@@ -110,7 +159,7 @@ public class BgNetWorker {
         }
     };
 
-    public void onMobileLevel(OnNetworkChangedListener newListener) {
+    private void onMobileLevel(OnNetworkChangedListener newListener) {
         List<OnNetworkChangedListener> listeners = getListeners(newListener);
         for (OnNetworkChangedListener listener : listeners) {
             listener.onMobileSignalChange(mMobileLevel);
@@ -154,15 +203,15 @@ public class BgNetWorker {
     }
 
     public boolean isMobilType() {
-        return BgNetworkHelper.isMobilType(mNetworkType);
+        return BgNetworkUtils.isMobilType(mNetworkType);
     }
 
     public boolean isWifiType() {
-        return BgNetworkHelper.isWifiType(mNetworkType);
+        return BgNetworkUtils.isWifiType(mNetworkType);
     }
 
     public boolean isEthernet() {
-        return BgNetworkHelper.isEthernet();
+        return BgNetworkUtils.isEthernet();
     }
 
     private List<OnNetworkChangedListener> getListeners(OnNetworkChangedListener newListener) {

@@ -14,7 +14,7 @@ import androidx.annotation.RequiresPermission;
 
 import com.pine.tool.util.AppUtils;
 
-public class BgNetworkHelper {
+public class BgNetworkUtils {
     public static void listenMobileSignal(Context context, PhoneStateListener listener) {
         TelephonyManager telephonyManager =
                 (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);

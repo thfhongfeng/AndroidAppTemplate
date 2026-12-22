@@ -11,7 +11,6 @@ import android.os.Looper;
 import android.text.TextUtils;
 
 import com.pine.template.base.bgwork.network.BgNetWorker;
-import com.pine.template.base.bgwork.network.BgNetworkHelper;
 import com.pine.template.base.bgwork.network.NetworkType;
 import com.pine.template.base.bgwork.service.AppBgService;
 import com.pine.tool.util.LogUtils;
@@ -25,8 +24,7 @@ public class AppBgReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         LogUtils.i(TAG, "onReceive action: " + action);
         if (TextUtils.equals(ConnectivityManager.CONNECTIVITY_ACTION, action)) {
-            NetworkType networkType = BgNetworkHelper.getNetworkType();
-            BgNetWorker.getInstance().setNetworkType(networkType);
+            NetworkType networkType = BgNetWorker.getInstance().refreshNetworkState();
             // 切换飞行模式时，在关闭飞行模式网络恢复后，如果马上获取网络状态，
             // 有概率会networkType会为NETWORK_NO，因此延时再做一次网络检查和设置
             mMainHandler.removeCallbacksAndMessages(null);
@@ -36,13 +34,12 @@ public class AppBgReceiver extends BroadcastReceiver {
                 mMainHandler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        NetworkType networkType = BgNetworkHelper.getNetworkType();
-                        BgNetWorker.getInstance().setNetworkType(networkType);
+                        BgNetWorker.getInstance().refreshNetworkState();
                     }
                 }, 500);
             }
         } else if (TextUtils.equals(WifiManager.RSSI_CHANGED_ACTION, action)) {
-            BgNetWorker.getInstance().setWifiLevel(true);
+            BgNetWorker.getInstance().refreshNetworkState();
         }
     }
 
