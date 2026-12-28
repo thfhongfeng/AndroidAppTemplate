@@ -73,9 +73,15 @@ public class RequestManager {
     }
 
     private static HashMap<String, String> mGlobalRequestParams = null;
+    private static IDynamicParamBuilder mDynamicParamBuilder = null;
 
-    public static void addGlobalRequestParams(HashMap<String, String> params) {
-        mGlobalRequestParams = params;
+    public static void addGlobalRequestParams(HashMap<String, String> staticParams) {
+        addGlobalRequestParams(staticParams, null);
+    }
+
+    public static void addGlobalRequestParams(HashMap<String, String> staticParams, IDynamicParamBuilder dynamicParamBuilder) {
+        mGlobalRequestParams = staticParams;
+        mDynamicParamBuilder = dynamicParamBuilder;
     }
 
     public static void addGlobalResponseInterceptor(IResponseInterceptor interceptor) {
@@ -229,6 +235,12 @@ public class RequestManager {
         }
         if (mGlobalRequestParams != null && mGlobalRequestParams.size() > 0) {
             params.putAll(mGlobalRequestParams);
+        }
+        if (mDynamicParamBuilder != null) {
+            HashMap<String, String> dynamicParams = mDynamicParamBuilder.build();
+            if (dynamicParams != null) {
+                params.putAll(dynamicParams);
+            }
         }
     }
 

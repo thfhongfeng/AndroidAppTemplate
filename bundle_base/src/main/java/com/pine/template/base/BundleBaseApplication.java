@@ -4,6 +4,8 @@ import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
 
+import androidx.annotation.NonNull;
+
 import com.pine.app.template.bundle_base.BuildConfigKey;
 import com.pine.app.template.bundle_base.router.RouterDbServerCommand;
 import com.pine.template.base.business.access.UiAccessConfigSwitcherExecutor;
@@ -29,6 +31,7 @@ import com.pine.template.base.widget.view.BilingualTextView;
 import com.pine.template.bundle_base.BuildConfig;
 import com.pine.tool.RootApplication;
 import com.pine.tool.access.UiAccessManager;
+import com.pine.tool.request.IDynamicParamBuilder;
 import com.pine.tool.request.IRequestManager;
 import com.pine.tool.request.IRequestManagerFactory;
 import com.pine.tool.request.RequestManager;
@@ -143,10 +146,14 @@ public class BundleBaseApplication extends RootApplication {
                 }
             }
         });
-        HashMap<String, String> params = DeviceInfoHelper.getDeviceInfoParams();
-        if (params != null) {
-            RequestManager.addGlobalRequestParams(DeviceInfoHelper.getDeviceInfoParams());
-        }
+        RequestManager.addGlobalRequestParams(DeviceInfoHelper.getDeviceInfoParams(), new IDynamicParamBuilder() {
+            @NonNull
+            @Override
+            public HashMap<String, String> build() {
+                HashMap<String, String> param = new HashMap<>();
+                return param;
+            }
+        });
 
         ScanManager.init(mApplication, new IScanManagerFactory() {
             @Override
