@@ -2,15 +2,46 @@ package com.pine.app.lib.mqtt.framework;
 
 import java.io.Serializable;
 
+/**
+ * MQTT 通信基础参数
+ * <p>
+ * 随每次 MQTT 请求/应答（RequestData、ReplyData）一同上送，用于标识设备与客户端环境信息，
+ * 便于服务端识别请求来源并进行统计、鉴权与问题排查。
+ * </p>
+ */
 public class BaseParams implements Serializable {
+    /**
+     * 设备唯一标识（设备唯一编号），用于标识请求来源设备
+     */
     private String flagId;
+    /**
+     * 应用标识，取值为应用包名（packageName）
+     */
     private String appKey;
+    /**
+     * 应用版本号（整数形式），随应用发版递增
+     */
     private int versionCode;
+    /**
+     * 应用版本名称，面向用户的展示版本号，如 "1.0.0"
+     */
     private String versionName;
 
+    /**
+     * 设备型号，如 rk3576、rk3568 等
+     */
     private String deviceModel;
+    /**
+     * SDK 类型，取值为构建渠道（BuildConfig.FLAVOR），用于区分产品/定制版本
+     */
     private String sdkType;
-
+    /**
+     * 本机是否处于付费区
+     */
+    private boolean isPayZone;
+    /**
+     * 产品客户标识，表示当前设备所属的定制客户/产品线
+     */
     private String productCustomer;
 
     public String getFlagId() {
@@ -61,6 +92,14 @@ public class BaseParams implements Serializable {
         this.sdkType = sdkType;
     }
 
+    public boolean isPayZone() {
+        return isPayZone;
+    }
+
+    public void setPayZone(boolean payZone) {
+        isPayZone = payZone;
+    }
+
     public String getProductCustomer() {
         return productCustomer;
     }
@@ -78,6 +117,7 @@ public class BaseParams implements Serializable {
                 ", versionName='" + versionName + '\'' +
                 ", deviceModel='" + deviceModel + '\'' +
                 ", sdkType='" + sdkType + '\'' +
+                ", isPayZone=" + isPayZone +
                 ", productCustomer='" + productCustomer + '\'' +
                 '}';
     }
