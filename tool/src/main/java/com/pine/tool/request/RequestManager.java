@@ -142,7 +142,7 @@ public class RequestManager {
     }
 
     private static boolean setDataRequest(@NonNull RequestBean requestBean, DataResponseCallback callback, RequestType requestType) {
-        addGlobalParams(requestBean.getParams());
+        addGlobalParams(requestBean);
         requestBean.setRequestType(requestType);
         requestBean.setCallback(callback);
         if (mRequestInterceptorList != null) {
@@ -229,17 +229,17 @@ public class RequestManager {
         return true;
     }
 
-    private static void addGlobalParams(Map<String, String> params) {
-        if (params == null) {
+    private static void addGlobalParams(@NonNull RequestBean requestBean) {
+        if (requestBean == null || requestBean.getParams() == null) {
             return;
         }
-        if (mGlobalRequestParams != null && mGlobalRequestParams.size() > 0) {
-            params.putAll(mGlobalRequestParams);
+        if (!requestBean.isIgnoreGlobalParams() && mGlobalRequestParams != null && mGlobalRequestParams.size() > 0) {
+            requestBean.getParams().putAll(mGlobalRequestParams);
         }
-        if (mDynamicParamBuilder != null) {
+        if (!requestBean.isIgnoreDynamicParams() && mDynamicParamBuilder != null) {
             HashMap<String, String> dynamicParams = mDynamicParamBuilder.build();
             if (dynamicParams != null) {
-                params.putAll(dynamicParams);
+                requestBean.getParams().putAll(dynamicParams);
             }
         }
     }

@@ -27,6 +27,10 @@ public class RequestBean implements Serializable {
     private String bodyContentType;
     // 请求参数(body)
     private String bodyParams;
+    // 该请求是否不追加静态全局默认参数
+    private boolean ignoreGlobalParams;
+    // 该请求是否不追加动态全局参数
+    private boolean ignoreDynamicParams;
     // 该请求是否需要登陆
     private boolean needLogin;
     // cancel标识
@@ -140,6 +144,22 @@ public class RequestBean implements Serializable {
 
     public void setBodyParams(String bodyParams) {
         this.bodyParams = bodyParams;
+    }
+
+    public boolean isIgnoreGlobalParams() {
+        return ignoreGlobalParams;
+    }
+
+    public void setIgnoreGlobalParams(boolean ignoreGlobalParams) {
+        this.ignoreGlobalParams = ignoreGlobalParams;
+    }
+
+    public boolean isIgnoreDynamicParams() {
+        return ignoreDynamicParams;
+    }
+
+    public void setIgnoreDynamicParams(boolean ignoreDynamicParams) {
+        this.ignoreDynamicParams = ignoreDynamicParams;
     }
 
     public boolean isNeedLogin() {
@@ -283,6 +303,8 @@ public class RequestBean implements Serializable {
                 ", url='" + url + '\'' +
                 ", what=" + what +
                 ", params=" + params +
+                ", ignoreGlobalParams=" + ignoreGlobalParams +
+                ", ignoreDynamicParams=" + ignoreDynamicParams +
                 ", needLogin=" + needLogin +
                 ", sign=" + sign +
                 ", requestMethod=" + requestMethod +
